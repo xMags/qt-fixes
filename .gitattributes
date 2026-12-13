@@ -1,0 +1,2 @@
+# Patches apply to Qt sources with LF line endings.
+*.patch text eol=lf

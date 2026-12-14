@@ -3,10 +3,11 @@
 Fixes for Qt that are not in Qt's own releases, kept as patches against each
 Qt release, with a script that builds a Qt kit with them on Windows.
 
-The current set is for **Qt 6.10.3** and fixes how Qt Quick draws text on
-Windows. Unpatched, Qt Quick's native text is heavier than the system's own
-text and breaks up at display scales such as 125% (stray dots, a doubled row
-in each letter).
+The current set is for **Qt 6.10.3** and fixes, on Windows, how Qt Quick
+draws text and what a window shows while it grows. Unpatched, Qt Quick's
+native text is heavier than the system's own text and breaks up at display
+scales such as 125% (stray dots, a doubled row in each letter), and a window
+being resized shows black bars along its right and bottom edges.
 
 ## The fixes
 
@@ -16,8 +17,17 @@ in each letter).
 | qtdeclarative | `0001-grayscale-text-contrast-and-gamma` | The 8-bit and styled text shaders apply DirectWrite's grayscale enhanced contrast and gamma correction, which depend on the text colour's brightness, with DirectWrite's default parameters (gamma 1.8, enhanced contrast 1.0). The formula follows `dwrite.hlsl` in Microsoft's Windows Terminal (MIT licence). |
 | qtdeclarative | `0002-grayscale-text-by-default-on-windows` | Native text that asks for no particular antialiasing (`Text`, `TextEdit`, text fields) takes the corrected grayscale path instead of the uncorrected ClearType one. |
 | qtdeclarative | `0003-styled-text-margins-in-device-pixels` | A bug fix. Styled text (`Text.Raised`, `Sunken`, `Outline`) grew each glyph quad by its margin in logical pixels but its texture coordinates by the same number of texels, so at a device pixel ratio other than 1 every glyph was stretched and one of its rows doubled. |
+| qtbase | `0002-d3d11-swapchain-background-follows-clear-color` | A Direct3D 11 swapchain takes the colour its frames clear to as its DXGI background colour. Qt's flip-model swapchains use `DXGI_SCALING_NONE`, so a resized window never shows a stretched frame; DXGI then fills the part of a grown window that the last frame does not cover with the swapchain's background colour, black unless set, until a frame of the new size is presented (a refresh or two). Patched, that part shows the window's own colour. SDR swapchains only: an HDR one keeps black, as its background is taken in the HDR colour space. |
 
-The qtbase and qtdeclarative patches work together: apply all four.
+The four text patches work together: apply all of them. The swapchain patch
+stands alone.
+
+The swapchain patch shows the colour a window clears to, which for a Qt Quick
+window is its `color`. Set that to the colour the window's content is drawn
+on (the page background, say, and black behind video), or the bars stay
+black. It only changes the bars' colour: Windows still shows a grown window
+before its new frame arrives, as it does for any application that draws with
+a 3D API.
 
 ## Building a kit
 

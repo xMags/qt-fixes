@@ -1,0 +1,98 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Dev <196850619+MrDevFX@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 13:30:00 +0530
+Subject: [PATCH 4/4] Snap text glyph corners with the cut-off off the half pixel
+
+---
+ src/quick/scenegraph/shaders_ng/outlinedtext.vert | 12 ++++++++++--
+ src/quick/scenegraph/shaders_ng/styledtext.vert   | 12 ++++++++++--
+ src/quick/scenegraph/shaders_ng/textmask.vert     | 12 ++++++++++--
+ 3 files changed, 30 insertions(+), 6 deletions(-)
+
+diff --git a/src/quick/scenegraph/shaders_ng/outlinedtext.vert b/src/quick/scenegraph/shaders_ng/outlinedtext.vert
+index a75b1555..097dfea6 100644
+--- a/src/quick/scenegraph/shaders_ng/outlinedtext.vert
++++ b/src/quick/scenegraph/shaders_ng/outlinedtext.vert
+@@ -24,6 +24,14 @@ layout(std140, binding = 0) uniform buf {
+     vec2 shift;
+ };
+ 
++// Each corner of a glyph quad is snapped to the device pixel grid on its own.
++// Rounding at exactly half a pixel let the corners of one glyph go different
++// ways: a position such as 136.4 at 125% is 170.5 device pixels, which float
++// cannot hold exactly, so the top could round down while the bottom rounded
++// up, and the glyph lost or doubled a row. Layout positions often land on
++// half pixels; the cut-off sits just below, where they do not.
++#define QT_SNAP_TO_DEVICE_PIXEL(v) (floor((v) * dpr + (0.5 - 1.0 / 64.0)) / dpr)
++
+ void main()
+ {
+      sampleCoord = tCoord * textureScale;
+@@ -33,8 +41,8 @@ void main()
+      sCoordRight = (tCoord - vec2(1.0, 0.0)) * textureScale;
+      vec4 xformed = modelViewMatrix * vCoord;
+ #if QSHADER_VIEW_COUNT >= 2
+-     gl_Position = projectionMatrix[gl_ViewIndex] * vec4(floor(xformed.xyz * dpr + 0.5) / dpr, xformed.w);
++     gl_Position = projectionMatrix[gl_ViewIndex] * vec4(QT_SNAP_TO_DEVICE_PIXEL(xformed.xyz), xformed.w);
+ #else
+-     gl_Position = projectionMatrix * vec4(floor(xformed.xyz * dpr + 0.5) / dpr, xformed.w);
++     gl_Position = projectionMatrix * vec4(QT_SNAP_TO_DEVICE_PIXEL(xformed.xyz), xformed.w);
+ #endif
+ }
+diff --git a/src/quick/scenegraph/shaders_ng/styledtext.vert b/src/quick/scenegraph/shaders_ng/styledtext.vert
+index 5e0a8fa5..15c142fc 100644
+--- a/src/quick/scenegraph/shaders_ng/styledtext.vert
++++ b/src/quick/scenegraph/shaders_ng/styledtext.vert
+@@ -21,14 +21,22 @@ layout(std140, binding = 0) uniform buf {
+     vec2 shift;
+ };
+ 
++// Each corner of a glyph quad is snapped to the device pixel grid on its own.
++// Rounding at exactly half a pixel let the corners of one glyph go different
++// ways: a position such as 136.4 at 125% is 170.5 device pixels, which float
++// cannot hold exactly, so the top could round down while the bottom rounded
++// up, and the glyph lost or doubled a row. Layout positions often land on
++// half pixels; the cut-off sits just below, where they do not.
++#define QT_SNAP_TO_DEVICE_PIXEL(v) (floor((v) * dpr + (0.5 - 1.0 / 64.0)) / dpr)
++
+ void main()
+ {
+      sampleCoord = tCoord * textureScale;
+      shiftedSampleCoord = (tCoord - shift) * textureScale;
+      vec4 xformed = modelViewMatrix * vCoord;
+ #if QSHADER_VIEW_COUNT >= 2
+-     gl_Position = projectionMatrix[gl_ViewIndex] * vec4(floor(xformed.xyz * dpr + 0.5) / dpr, xformed.w);
++     gl_Position = projectionMatrix[gl_ViewIndex] * vec4(QT_SNAP_TO_DEVICE_PIXEL(xformed.xyz), xformed.w);
+ #else
+-     gl_Position = projectionMatrix * vec4(floor(xformed.xyz * dpr + 0.5) / dpr, xformed.w);
++     gl_Position = projectionMatrix * vec4(QT_SNAP_TO_DEVICE_PIXEL(xformed.xyz), xformed.w);
+ #endif
+ }
+diff --git a/src/quick/scenegraph/shaders_ng/textmask.vert b/src/quick/scenegraph/shaders_ng/textmask.vert
+index 41fffa28..5093cc3e 100644
+--- a/src/quick/scenegraph/shaders_ng/textmask.vert
++++ b/src/quick/scenegraph/shaders_ng/textmask.vert
+@@ -17,13 +17,21 @@ layout(std140, binding = 0) uniform buf {
+     vec4 color;
+ };
+ 
++// Each corner of a glyph quad is snapped to the device pixel grid on its own.
++// Rounding at exactly half a pixel let the corners of one glyph go different
++// ways: a position such as 136.4 at 125% is 170.5 device pixels, which float
++// cannot hold exactly, so the top could round down while the bottom rounded
++// up, and the glyph lost or doubled a row. Layout positions often land on
++// half pixels; the cut-off sits just below, where they do not.
++#define QT_SNAP_TO_DEVICE_PIXEL(v) (floor((v) * dpr + (0.5 - 1.0 / 64.0)) / dpr)
++
+ void main()
+ {
+      sampleCoord = tCoord * textureScale;
+      vec4 xformed = modelViewMatrix * vCoord;
+ #if QSHADER_VIEW_COUNT >= 2
+-     gl_Position = projectionMatrix[gl_ViewIndex] * vec4(floor(xformed.xyz * dpr + 0.5) / dpr, xformed.w);
++     gl_Position = projectionMatrix[gl_ViewIndex] * vec4(QT_SNAP_TO_DEVICE_PIXEL(xformed.xyz), xformed.w);
+ #else
+-     gl_Position = projectionMatrix * vec4(floor(xformed.xyz * dpr + 0.5) / dpr, xformed.w);
++     gl_Position = projectionMatrix * vec4(QT_SNAP_TO_DEVICE_PIXEL(xformed.xyz), xformed.w);
+ #endif
+ }
